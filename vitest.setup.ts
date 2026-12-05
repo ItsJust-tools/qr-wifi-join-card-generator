@@ -9,6 +9,22 @@ HTMLAnchorElement.prototype.click = function click(this: HTMLAnchorElement) {
   return originalClick.call(this);
 };
 
+// jsdom does not implement URL.createObjectURL (and jsdom 31's partial
+// support crashes on Blobs created in the vitest environment). The export
+// tests mock the Image constructor, so a deterministic object-URL shim is
+// all renderToImage needs to resolve its image promise.
+let objectUrlCounter = 0;
+const objectUrls = new Set<string>();
+URL.createObjectURL = (blob: Blob) => {
+  void blob;
+  const url = `blob:test-object-url-${++objectUrlCounter}`;
+  objectUrls.add(url);
+  return url;
+};
+URL.revokeObjectURL = (url: string) => {
+  objectUrls.delete(url);
+};
+
 if (!Blob.prototype.text) {
   Object.defineProperty(Blob.prototype, 'text', {
     value: function text(this: Blob): Promise<string> {
